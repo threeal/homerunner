@@ -10,6 +10,10 @@ ARG NINJA_VERSION=1.13.2
 
 ADD "https://github.com/ninja-build/ninja/releases/download/v${NINJA_VERSION}/ninja-linux.zip" /ninja.zip
 
+FROM scratch AS google-chrome
+
+ADD "https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb" /google-chrome.deb
+
 FROM scratch AS rustup
 
 ARG RUSTUP_VERSION=1.29.3
@@ -29,6 +33,7 @@ ENV RUNNER_MANUALLY_TRAP_SIG=1
 ENV ACTIONS_RUNNER_PRINT_LOG_TO_STDOUT=1
 ENV ImageOS=ubuntu24
 ENV ACTIONS_RUNNER_HOOK_JOB_STARTED=/opt/homerunner/job-started.sh
+ENV CHROME_BIN=/usr/bin/google-chrome
 
 # As on GitHub-hosted runners, pipx installs apps outside the home directory,
 # with their commands on the PATH.
@@ -58,6 +63,14 @@ RUN apt-get update \
 # Ubuntu 24.04 ships, and pip may install into the system Python.
 RUN printf '%s\n' '[global]' 'break-system-packages = true' > /etc/pip.conf \
     && python3 -m pip install --no-cache-dir pipx==1.16.7
+
+# As on GitHub-hosted runners, Google Chrome is installed from its latest
+# package, which also brings the system libraries that headless browsers such as
+# Playwright's Chromium need, and its apt repository is removed afterward.
+RUN --mount=from=google-chrome,target=/mnt/google-chrome apt-get update \
+    && apt-get install -y --no-install-recommends /mnt/google-chrome/google-chrome.deb libxtst6 \
+    && rm -f /etc/cron.daily/google-chrome /etc/apt/sources.list.d/google-chrome* \
+    && rm -rf /var/lib/apt/lists/*
 
 RUN --mount=from=cmake,target=/mnt/cmake tar -xzf /mnt/cmake/cmake.tar.gz -C /usr/local --strip-components=1
 
