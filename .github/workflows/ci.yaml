@@ -35,5 +35,19 @@ jobs:
       - name: Package
         run: cargo package
 
+  build-images:
+    name: Build Images (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
       - name: Build images
         run: docker buildx bake
