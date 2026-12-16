@@ -1,0 +1,60 @@
+name: Release
+on:
+  push:
+    tags: ["**"]
+jobs:
+  draft:
+    name: Draft
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Check version
+        run: |
+          VERSION=$(yq -p toml -oy '.package.version' Cargo.toml)
+          echo "$VERSION"
+          test "${GITHUB_REF_NAME#v}" = "$VERSION"
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --draft --generate-notes
+
+  build:
+    name: Build
+    needs: draft
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-26.04
+            target: x86_64-unknown-linux-musl
+          - os: ubuntu-26.04-arm
+            target: aarch64-unknown-linux-musl
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Install toolchain
+        run: |
+          rustup install
+          rustup target add ${{ matrix.target }}
+
+      - name: Build
+        run: cargo install --path . --root dist --locked --target ${{ matrix.target }}
+
+      - name: Archive binaries
+        run: |
+          NAME=$(yq -p toml -oy '.package.name' Cargo.toml)
+          tar -czf "$NAME-${{ matrix.target }}.tar.gz" -C dist/bin .
+
+      - name: Upload binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" *.tar.gz --clobber
