@@ -90,8 +90,4 @@ After committing, push to `main` or open a pull request from another branch — 
 
 ## Releasing
 
-Update the version in `Cargo.toml`, push a version tag, and create a GitHub Release. To publish to [crates.io](https://crates.io/), run:
-
-```sh
-cargo publish
-```
+Update the version in `Cargo.toml`, push a version tag, and create a GitHub Release.
