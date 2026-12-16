@@ -1,7 +1,6 @@
 [package]
 name = "homerunner"
 version = "0.1.0"
-authors = ["Alfi Maulana <alfi.maulana.f@gmail.com>"]
 categories = ["command-line-utilities", "development-tools"]
 edition = "2024"
 keywords = ["github-actions", "self-hosted-runner", "docker", "ci"]
