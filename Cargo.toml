@@ -5,6 +5,7 @@ categories = ["command-line-utilities", "development-tools"]
 edition = "2024"
 keywords = ["github-actions", "self-hosted-runner", "docker", "ci"]
 license = "MIT"
+publish = false
 repository = "https://github.com/threeal/homerunner"
 rust-version = "1.100"
 description = "Persistent self-hosted GitHub Actions runners in Docker"
