@@ -8,6 +8,8 @@ jobs:
     runs-on: ubuntu-26.04
     permissions:
       contents: write
+    outputs:
+      name: ${{ steps.package.outputs.name }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -17,6 +19,10 @@ jobs:
           VERSION=$(yq -p toml -oy '.package.version' Cargo.toml)
           echo "$VERSION"
           test "${GITHUB_REF_NAME#v}" = "$VERSION"
+
+      - name: Get package name
+        id: package
+        run: echo "name=$(yq -p toml -oy '.package.name' Cargo.toml)" >> "$GITHUB_OUTPUT"
 
       - name: Create draft release
         env:
@@ -33,10 +39,14 @@ jobs:
         include:
           - os: ubuntu-26.04
             target: x86_64-unknown-linux-musl
+            archive: tar.gz
           - os: ubuntu-26.04-arm
             target: aarch64-unknown-linux-musl
+            archive: tar.gz
     permissions:
       contents: write
+    env:
+      ARCHIVE: ${{ needs.draft.outputs.name }}-${{ matrix.target }}.${{ matrix.archive }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -50,11 +60,9 @@ jobs:
         run: cargo install --path . --root dist --locked --target ${{ matrix.target }}
 
       - name: Archive binaries
-        run: |
-          NAME=$(yq -p toml -oy '.package.name' Cargo.toml)
-          tar -czf "$NAME-${{ matrix.target }}.tar.gz" -C dist/bin .
+        run: tar -acf ${{ env.ARCHIVE }} -C dist/bin .
 
       - name: Upload binaries
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" *.tar.gz --clobber
+        run: gh release upload ${{ github.ref_name }} ${{ env.ARCHIVE }} --clobber
